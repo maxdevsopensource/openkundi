@@ -1,0 +1,45 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+
+# Node.js
+node_modules/
+dist/
+coverage/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+# Python coverage
+.coverage
+.coverage.*
+htmlcov/
+
+# Next.js
+.next/
+out/
+
+# Frontend build tools
+.turbo/
+
+# End-to-end testing
+playwright-report/
+test-results/
+
+# Build artifacts
+build/
+*.egg-info/
