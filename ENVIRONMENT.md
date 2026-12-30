@@ -96,6 +96,61 @@ The backend must validate required configuration during startup.
 
 Missing or invalid critical configuration must prevent unsafe application startup.
 
+## Backend Foundation Variables
+
+| Variable | Purpose | Default or requirement |
+|---|---|---|
+| `APP_ENVIRONMENT` | `development`, `test`, `staging`, or `production` | `development` |
+| `APP_NAME` | API application name | `OpenKundi API` |
+| `APP_DEBUG` | Enables development debugging | `false` |
+| `APP_SECRET` | Application secret | Required in production |
+| `API_V1_PREFIX` | Versioned API prefix | `/api/v1` |
+| `POSTGRES_DB` | PostgreSQL database name | Required |
+| `POSTGRES_USER` | PostgreSQL username | Required |
+| `POSTGRES_PASSWORD` | PostgreSQL password | Required |
+| `POSTGRES_HOST` | PostgreSQL host | `127.0.0.1` |
+| `POSTGRES_PORT` | PostgreSQL port | `5432` |
+| `REDIS_PASSWORD` | Redis password | Required |
+| `REDIS_HOST` | Redis host | `127.0.0.1` |
+| `REDIS_PORT` | Redis port | `6380` |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed browser origins | `http://localhost:3000` |
+| `TRUSTED_HOSTS` | Comma-separated permitted host names | `localhost,127.0.0.1,testserver` |
+| `LOG_LEVEL` | Structured application log level | `INFO` |
+| `SESSION_COOKIE_HTTPONLY` | Marks future session cookies HTTP-only | `true` |
+| `SESSION_COOKIE_SECURE` | Requires secure future session cookies | Required as `true` in production |
+| `SESSION_COOKIE_SAMESITE` | Future session cookie SameSite policy | `lax` |
+| `CSRF_PROTECTION_READY` | Records that CSRF infrastructure is enabled for future cookie sessions | `true` |
+| `SESSION_COOKIE_NAME` | Browser session cookie name | `openkundi_session` |
+| `CSRF_COOKIE_NAME` | Double-submit CSRF cookie name | `openkundi_csrf` |
+| `SESSION_IDLE_MINUTES` | Idle browser session lifetime | `30` |
+| `SESSION_ABSOLUTE_HOURS` | Absolute browser session lifetime | `12` |
+| `PASSWORD_MIN_LENGTH` | Minimum account password length | `12` |
+| `PASSWORD_RECOVERY_MINUTES` | Password recovery token lifetime | `60` |
+| `EXTERNAL_ACCESS_MINUTES` | External access-token lifetime | `15` |
+| `EXTERNAL_REFRESH_DAYS` | External refresh-token lifetime | `30` |
+| `AUTH_RATE_LIMIT` | Authentication attempts allowed in the rate window | `5` |
+| `AUTH_RATE_WINDOW_SECONDS` | Authentication rate-window duration | `300` |
+
+## Frontend API Variable
+
+| Variable | Purpose | Default or requirement |
+|---|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | Browser-visible FastAPI API base URL, including `/api/v1` | `/api/v1` for same-origin proxy; use `http://localhost:8000/api/v1` for separate local servers |
+
+This value is embedded into the frontend build and must not contain credentials or
+other secrets. For local separate-server development, set it in
+`frontend/.env.local`. Configure backend CORS for the frontend origin and keep
+cookie credentials enabled; the session cookie is HTTP-only and state-changing
+requests send the readable CSRF cookie in `X-CSRF-Token`.
+
+## PostgreSQL and Migration Variables
+
+The migration environment uses `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, and `POSTGRES_PORT`.
+
+Use an isolated PostgreSQL 18-compatible database for migration, RLS, and financial-trigger tests. SQLite does not verify the approved PostgreSQL constraints or policies.
+
+Cookie lifetimes, password strength policy, refresh-token behavior, and authentication endpoints remain unresolved configuration decisions and must not be inferred from these readiness settings.
+
 ## Status
 
-This is a configuration planning document. The exact variable names and defaults will be finalized during implementation.
+Backend variables above describe the current implementation; frontend configuration documents the API URL used by the current integration.

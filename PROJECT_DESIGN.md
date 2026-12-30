@@ -283,7 +283,6 @@ Beneficiary management is planned for a future release.
 - Generate completion reports.
 
 ### Meetings
-
 - Schedule meetings.
 - Record agendas.
 - Manage participants.
@@ -292,6 +291,12 @@ Beneficiary management is planned for a future release.
 - Record resolutions.
 - Track action items.
 - Maintain meeting history.
+
+The approved CBO governance design is documented in `docs/CBO_GOVERNANCE_DESIGN.md`.
+It treats governance structures, leadership, meetings, motions, votes, resolutions and actions as configurable workflows.
+Governance positions remain separate from administrative RBAC permissions. Quorum and voting rules must be organization-configurable and future legal or constitutional requirements remain pending validation.
+The finalized governance policies, state transitions and proposed permission catalogue are documented in `docs/CBO_GOVERNANCE_POLICIES.md`.
+The implementation-ready CBO governance technical architecture is documented in `docs/CBO_GOVERNANCE_TECHNICAL_ARCHITECTURE.md`. This architecture is design-only and does not activate proposed governance permissions or modify existing database schemas.
 
 ### Documents
 
@@ -336,17 +341,13 @@ Exceptional support access must be explicitly authorized, limited in scope and a
 ## 6.2 Organization-Level Role Templates
 
 1. Organization Administrator.
-2. Chairperson.
-3. Secretary.
-4. Treasurer.
-5. Project Coordinator.
-6. Finance Officer.
-7. General Staff or Volunteer.
-8. Read-only Auditor.
+2. Project Coordinator.
+3. Finance Officer.
+4. General Staff or Volunteer.
 
-These are templates, not mandatory organizational positions.
+These are administrative role templates, not mandatory organizational positions. Chairperson, Secretary, Treasurer, and other offices are governance positions and are managed separately from administrative roles. Auditor access is an explicit, organization-scoped assignment rather than a governance position or a permission-bearing role template.
 
-CBOs can customize roles and permissions according to their governance structures.
+CBOs can customize operational roles and permissions. Governance positions do not automatically grant administrative permissions.
 
 ## 6.3 Role Assignment
 
@@ -356,7 +357,7 @@ CBOs can customize roles and permissions according to their governance structure
 - Roles must not leak between organizations.
 - Platform roles and organization roles remain separate.
 
-A user may be a Treasurer in one organization and a Project Coordinator in another.
+A user may hold an administrative role and a governance position independently, and organization assignments do not cross tenant boundaries.
 
 ## 6.4 Finance Role Restrictions
 
@@ -372,17 +373,15 @@ Role titles alone must not automatically grant financial approval authority.
 
 OpenKundi will use customizable Role-Based Access Control (RBAC).
 
-Permissions should be specific and action-based.
+Permissions should be specific and action-based. The API contract uses `domain:action` identifiers; permissions for unimplemented modules remain undefined until their API and authorization requirements are approved.
 
 Examples:
 
-- `members.view`
-- `members.create`
-- `members.edit`
-- `finance.income.create`
-- `finance.expense.create`
-- `finance.payment_request.approve`
-- `projects.manage`
+- `memberships:read`
+- `memberships:invite`
+- `roles:assign`
+
+Finance and project permissions are future examples only and are not active in the current catalog.
 - `documents.export`
 - `audit.view`
 
@@ -669,6 +668,9 @@ OpenKundi should be:
 - Easy to understand.
 - Suitable for users with different technical abilities.
 
+The custom animated OpenKundi loader and full-height right-side notification drawer remain required frontend features.
+They must use the project's distinctive visual identity, support accessible motion behavior and communicate real loading or notification state without implying success.
+
 ## 9.2 Main Application Pages
 
 - Public landing page.
@@ -727,7 +729,7 @@ Include:
 
 # 10. DATABASE DESIGN
 
-**Status: Detailed schema and ER diagram pending approval.**
+**Status: Logical PostgreSQL database architecture documented in `docs/DATABASE_DESIGN.md`; models and migrations pending implementation approval.**
 
 ## 10.1 Database Technology
 
@@ -863,7 +865,7 @@ Cash and accrual reporting must use consistent underlying financial records.
 
 # 11. API ARCHITECTURE
 
-**Status: Detailed API contracts pending approval.**
+**Status: API architecture and contract design documented; detailed implementation pending approval.**
 
 ## 11.1 Proposed Technology
 

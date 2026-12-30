@@ -16,25 +16,27 @@ Milestones may change as development progresses and community feedback is receiv
 
 ## Phase 2 — Core Architecture
 
-- [ ] Initialize Next.js frontend.
-- [ ] Initialize FastAPI backend.
-- [ ] Configure PostgreSQL.
+- [x] Initialize Next.js frontend shell and UI/UX foundation.
+- [x] Initialize FastAPI backend foundation.
+- [ ] Configure PostgreSQL runtime implementation.
+- [x] Document PostgreSQL database architecture and logical schema.
 - [ ] Configure SQLAlchemy.
 - [ ] Configure Alembic migrations.
 - [ ] Configure Redis.
 - [ ] Configure Celery.
 - [ ] Implement API versioning.
 - [ ] Establish structured logging.
+- [x] Document the API architecture and request/response contract.
 
 ## Phase 3 — Identity and Organization Management
 
-- [ ] User authentication.
-- [ ] Secure session management.
-- [ ] Organization registration.
-- [ ] Organization membership.
-- [ ] Roles and permissions.
-- [ ] Multi-organization membership.
-- [ ] Organization-level data isolation.
+- [x] User authentication foundation.
+- [x] Secure browser session and external-token foundation.
+- [x] Organization registration and initial administrator membership.
+- [x] Organization membership validation and workspace selection.
+- [x] Organization invitations and role/permission administration foundation.
+- [x] Multi-organization membership foundations.
+- [x] Organization-level tenant context and RLS foundations.
 
 ## Phase 4 — Core CBO Modules
 
@@ -44,6 +46,11 @@ Milestones may change as development progresses and community feedback is receiv
 - [ ] Projects and activities.
 - [ ] Meetings and attendance.
 - [ ] Minutes and resolutions.
+- [ ] CBO governance structures and leadership lifecycle design.
+- [ ] Configurable motions, voting, resolutions and action tracking design.
+- [x] CBO governance policy finalization and legal-source review.
+- [x] CBO governance technical architecture design.
+- [ ] CBO governance backend workflows and dedicated governance permission activation.
 - [ ] Document management.
 - [ ] Audit trails.
 
@@ -61,7 +68,7 @@ Milestones may change as development progresses and community feedback is receiv
 ## Phase 6 — Security and Quality
 
 - [ ] Automated security checks.
-- [ ] Backend authorization testing.
+- [x] Backend organization authorization and role-isolation testing.
 - [ ] Tenant isolation testing.
 - [ ] Financial integrity testing.
 - [ ] Performance testing.

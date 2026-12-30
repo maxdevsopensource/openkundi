@@ -1,5 +1,7 @@
 from collections.abc import AsyncGenerator
+from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -27,3 +29,20 @@ AsyncSessionLocal = async_sessionmaker(
 async def get_db() -> AsyncGenerator[AsyncSession]:
     async with AsyncSessionLocal() as session:
         yield session
+
+
+async def set_organization_context(session: AsyncSession, organization_id: UUID) -> None:
+    await session.execute(
+        text(
+            "SELECT set_config('app.current_organization_id', "
+            ":organization_id, true)"
+        ),
+        {"organization_id": str(organization_id)},
+    )
+
+
+async def set_actor_context(session: AsyncSession, user_id: UUID) -> None:
+    await session.execute(
+        text("SELECT set_config('app.current_actor_id', :actor_id, true)"),
+        {"actor_id": str(user_id)},
+    )

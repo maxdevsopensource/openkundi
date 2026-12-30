@@ -32,6 +32,7 @@ htmlcov/
 # Next.js
 .next/
 out/
+*.tsbuildinfo
 
 # Frontend build tools
 .turbo/

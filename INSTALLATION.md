@@ -1,8 +1,6 @@
 # OpenKundi Installation Guide
 
-This guide will explain how to install and run OpenKundi.
-
-The project is currently in the planning and environment preparation stage. The commands below are placeholders until the application and Docker configuration have been implemented.
+This guide describes the current development setup and planned deployment options for OpenKundi.
 
 ## Deployment Options
 
@@ -31,16 +29,86 @@ PostgreSQL and Redis will initially be provided through the Docker development e
 
 ## Installation
 
-The final installation instructions will cover:
+The backend infrastructure and frontend foundation are implemented incrementally. To run the frontend:
 
-1. Obtaining the source code.
-2. Configuring environment variables.
-3. Starting infrastructure services.
-4. Installing frontend dependencies.
-5. Installing backend dependencies.
-6. Running database migrations.
-7. Starting the frontend and backend.
-8. Running automated tests.
+```bash
+cd frontend
+pnpm install
+pnpm dev
+```
+
+The development server runs at `http://localhost:3000`.
+
+The frontend uses the same-origin `/api/v1` prefix by default. When running Next.js
+and FastAPI separately, copy `frontend/.env.example` to `frontend/.env.local` and
+set `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1` before starting Next.js.
+This public URL is not a secret. The API must allow the frontend origin and browser
+credentials; session cookies remain HTTP-only and mutating requests use the CSRF cookie.
+
+Frontend checks:
+
+```bash
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+The login and password-recovery forms, organization selection, workspace permissions,
+governance records and notification listing use the FastAPI API. Registration remains
+an explicit unavailable state until the required account-verification workflow is
+connected. Governance screens only show records returned by the API; currently
+unsupported record histories and notification read-state controls are not simulated.
+
+The existing `compose.yaml` provides PostgreSQL and Redis infrastructure. See `.env.example` for the required local variables; provide actual local values in `.env` before starting services.
+
+## Backend development
+
+The FastAPI foundation is under `backend/`. Install and run it with:
+
+```bash
+cd backend
+uv sync
+uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Backend checks:
+
+```bash
+uv run pytest -q
+uv run ruff check app tests
+```
+
+The foundation exposes:
+
+- `GET /api/v1/health/live`
+- `GET /api/v1/health/ready`
+- Development API documentation at `/docs`
+
+The health readiness endpoint requires PostgreSQL and Redis. Application, database, Redis, and logging settings are managed through environment variables documented in `ENVIRONMENT.md`.
+
+## Database migrations
+
+The SQLAlchemy models are registered from `backend/app/models`. Create and apply migrations from the backend directory:
+
+```bash
+cd backend
+uv run alembic revision --autogenerate -m "describe schema change"
+uv run alembic upgrade head
+```
+
+For a PostgreSQL test database:
+
+```bash
+OPENKUNDI_RUN_POSTGRES_TESTS=1 uv run pytest -q
+```
+
+Tenant operations set PostgreSQL transaction context with:
+
+```text
+SET LOCAL app.current_organization_id = '<organization UUID>'
+```
+
+The setting must be scoped to the current SQLAlchemy transaction and cleared by transaction completion or connection release.
 
 ## Configuration
 
@@ -72,6 +140,4 @@ Production instructions will include:
 
 ## Status
 
-**Installation instructions are pending the initial implementation.**
-
-This document will be updated with tested commands before the first public release.
+**Status:** Frontend authentication, governance and finance foundation integration are implemented behind active backend authorization. Production deployment remains unavailable until release blockers and pilot exit criteria are completed. Controlled synthetic pilots follow [CBO_PILOT_PLAN.md](docs/CBO_PILOT_PLAN.md).
