@@ -18,6 +18,8 @@ Permission identifiers use `domain:action`. The organization-scoped catalog is s
 
 The active catalog deliberately does not define finance, governance-workflow, member-record, project, meeting, document, report/export, notification, or settings permissions. Those modules do not have implemented operations in this block. Future identifiers require an approved contract and implementation.
 
+Platform role, permission, and assignment tables exist separately from organization RBAC, but no current route resolves platform-admin assignments or authorizes system-settings operations. Application settings remain unavailable until a platform authorization dependency and settings API are implemented.
+
 The Block 21 finance backend uses proposed finance, contribution, income, expense, payment, approval, reversal and reconciliation identifiers. These keys are intentionally absent from `PERMISSIONS_BY_KEY`, so finance routes deny access until owner-approved identifiers are activated in the active catalog.
 
 Block 18 governance backend routes are implemented only against this active catalogue. Governance mutations conservatively use existing organization role-administration or membership permissions until dedicated governance identifiers are approved. Governance office holders do not receive these permissions by title.

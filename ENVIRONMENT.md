@@ -130,18 +130,30 @@ Missing or invalid critical configuration must prevent unsafe application startu
 | `EXTERNAL_REFRESH_DAYS` | External refresh-token lifetime | `30` |
 | `AUTH_RATE_LIMIT` | Authentication attempts allowed in the rate window | `5` |
 | `AUTH_RATE_WINDOW_SECONDS` | Authentication rate-window duration | `300` |
+| `DEV_DASHBOARD_BOOTSTRAP_ENABLED` | Enables only the synthetic local developer account/workspace bootstrap | `false`; accepted only with `APP_ENVIRONMENT=development` |
+| `DEV_DASHBOARD_BOOTSTRAP_PASSWORD` | Secret password for the synthetic developer fixture; never returned to the browser | Required when bootstrap is enabled; must meet `PASSWORD_MIN_LENGTH` |
 
 ## Frontend API Variable
 
 | Variable | Purpose | Default or requirement |
 |---|---|---|
-| `NEXT_PUBLIC_API_BASE_URL` | Browser-visible FastAPI API base URL, including `/api/v1` | `/api/v1` for same-origin proxy; use `http://localhost:8000/api/v1` for separate local servers |
+| `NEXT_PUBLIC_API_BASE_URL` | Browser-visible FastAPI API base URL, including `/api/v1` | `/api/v1` for same-origin proxy; use `http://127.0.0.1:8001/api/v1` for separate local servers |
 
 This value is embedded into the frontend build and must not contain credentials or
 other secrets. For local separate-server development, set it in
 `frontend/.env.local`. Configure backend CORS for the frontend origin and keep
 cookie credentials enabled; the session cookie is HTTP-only and state-changing
 requests send the readable CSRF cookie in `X-CSRF-Token`.
+
+`NEXT_PUBLIC_DEV_DASHBOARD_BOOTSTRAP_ENABLED` controls only whether the local
+development login UI shows the synthetic fixture access button. Set it to `true`
+in `frontend/.env.local` only when developing locally. It does not enable the
+backend feature; the server-side `DEV_DASHBOARD_BOOTSTRAP_ENABLED` flag and
+development environment validation remain authoritative.
+
+When using `http://127.0.0.1:3000` for the frontend and the configured API at
+`http://127.0.0.1:8001`, include that exact frontend origin in
+`CORS_ALLOWED_ORIGINS` so browser cookies and CSRF requests remain usable.
 
 ## PostgreSQL and Migration Variables
 

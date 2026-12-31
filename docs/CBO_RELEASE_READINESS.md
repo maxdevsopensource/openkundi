@@ -23,7 +23,7 @@ Release blockers remain:
 - Some workflows are intentionally incomplete or remain design-only.
 - Automated backup, restore and recovery procedures are not documented or tested.
 - Production CI, deployment, monitoring and secret-management procedures require completion.
-- Account registration and several finance/governance history workflows are not complete.
+- Account verification and policy acceptance, along with several finance/governance history workflows, are not complete.
 - Playwright coverage is currently a release smoke suite, not end-to-end PostgreSQL-backed transaction coverage.
 
 ## 2. Implemented system review
@@ -31,7 +31,7 @@ Release blockers remain:
 ### 2.1 Organization and identity
 
 - User registration, login, logout, session validation and password recovery are implemented.
-- Account registration UI remains explicitly unavailable for workflows not yet connected.
+- Account registration creates pending-verification accounts; email verification and policy acceptance remain unavailable.
 - Organization selection, active membership context and workspace RBAC are implemented.
 - Browser sessions use HTTP-only cookies and CSRF validation for state-changing requests.
 
@@ -92,7 +92,7 @@ Release blockers remain:
 2. Proposed governance permissions are absent from the active catalog. Governance routes conservatively use existing active permissions.
 3. No approved finance-role or governance-role grant matrix is active.
 4. Secret-ballot confidentiality, proxy participation and several governance policy thresholds need owner/legal approval.
-5. Account registration UI, notification read-state controls and some governance history/detail views remain unavailable.
+5. Email verification and policy acceptance, notification read-state controls and some governance history/detail views remain unavailable.
 6. Browser/session settings require explicit production CORS, trusted-host, secure-cookie and secret configuration.
 7. Upload, document retention and malware-scanning safeguards are not sufficiently defined for production file handling.
 8. Backup encryption, retention, point-in-time recovery and restore testing are not implemented or documented.
@@ -231,7 +231,7 @@ The 23 default skips are all environment-gated `OPENKUNDI_RUN_POSTGRES_TESTS=1` 
 - No approved balance-sheet, statutory report or tax/legal certification is claimed.
 - Partial payments, recurring contributions and penalties remain deferred.
 - Notification read-state mutation is not implemented.
-- Account registration UI remains unavailable until verification workflows are connected.
+- Account registration creates only pending-verification accounts; email verification and recorded policy acceptance are not implemented, so registered accounts cannot proceed to sign-in or workspace onboarding.
 - Member, finance and governance data exports remain incomplete.
 - No backup, restore or disaster-recovery drill has been executed.
 - Playwright currently uses a local Chrome executable and is environment-specific.

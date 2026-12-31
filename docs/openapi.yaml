@@ -50,6 +50,29 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Validation'}
         '429': {$ref: '#/components/responses/RateLimited'}
+  /auth/development/bootstrap:
+    post:
+      tags: [Authentication]
+      operationId: bootstrapDevelopmentDashboard
+      security: []
+      summary: Bootstrap the local synthetic developer workspace
+      description: |
+        Development-only operation. Available only when the backend is explicitly
+        configured for development, and only to loopback clients with an allowed
+        browser Origin. Creates or reuses the fixed synthetic developer account
+        and CBO workspace, then establishes a regular cookie-backed browser
+        session. It does not create verification or policy-acceptance records.
+        Startup rejects this feature in test, staging, and production.
+      responses:
+        '200':
+          description: Synthetic account and workspace ready; browser session established
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/RateLimited'}
   /auth/login:
     post:
       tags: [Authentication]

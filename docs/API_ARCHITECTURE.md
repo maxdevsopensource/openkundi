@@ -164,6 +164,7 @@ Browser cookie-authenticated state-changing requests use a session-bound double-
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `POST` | `/auth/register` | Create an account |
+| `POST` | `/auth/development/bootstrap` | Development-only bootstrap of the fixed synthetic developer account/workspace and a normal browser session |
 | `POST` | `/auth/login` | Create a browser session or external credential session |
 | `POST` | `/auth/logout` | Revoke the current session |
 | `GET` | `/auth/session` | Retrieve current session and account context |
@@ -178,6 +179,8 @@ Browser cookie-authenticated state-changing requests use a session-bound double-
 | `POST` | `/auth/policy-acceptances` | Record acceptance of applicable policies |
 
 Email verification, policy acceptance, account activation, and organization membership may be independent prerequisites. A session must not imply workspace authorization.
+
+The development bootstrap is available only with an explicit backend flag in `APP_ENVIRONMENT=development`, a loopback client, and an allowed browser `Origin`. Configuration validation rejects the flag in `test`, `staging`, and `production`. It creates only clearly named synthetic fixtures, does not create verification or consent records, and establishes the session through the normal authentication/session service.
 
 ## 4. Authorization contract
 
@@ -248,6 +251,8 @@ Required idempotency scope includes:
 | `POST` | `/organizations/{organizationId}/policies/{policyId}/publish` | Publish a new mandatory or optional policy | `policies:update` |
 | `GET` | `/organizations/{organizationId}/onboarding` | Get onboarding status | Organization membership |
 | `PATCH` | `/organizations/{organizationId}/onboarding` | Complete or update approved onboarding fields | Organization administrator |
+
+The endpoint inventory is the approved architecture target, not a guarantee that every route is implemented. The current account settings use the authentication session, password-change, and session-revocation routes; `/me` profile CRUD is not implemented. The organization profile route is read-only, while the generic organization settings, profile update, and branding routes above remain planned. Implemented membership/RBAC and finance settings routes are separately permission-gated. No application-settings route currently exists.
 
 ### 6.3 Membership, invitations, roles, and permissions
 

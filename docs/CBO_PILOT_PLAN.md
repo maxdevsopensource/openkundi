@@ -43,18 +43,19 @@ Before pilot participants are onboarded:
 
 ### 3.1 Initial administrator procedure
 
-1. Register a pilot account using a synthetic email.
-2. Sign in and create or accept the synthetic organization.
-3. Confirm organization name, country, currency and time zone.
-4. Use the organization overview checklist to review identity, governance and finance.
-5. Review the organization profile and workspace settings guidance.
-6. Configure only implemented governance capabilities.
-7. Create synthetic members and membership assignments.
-8. Assign existing active roles only; do not grant proposed permissions.
-9. Record a synthetic contribution or income example only after finance setup is configured.
-10. Exit with an audit record and secure session revocation.
+1. Submit a registration using a synthetic email; the current endpoint creates a `pending_verification` account.
+2. Stop onboarding. Email verification and recorded platform/organization policy acceptance are not implemented, so the account cannot sign in or access a workspace.
+3. Resume the remaining onboarding steps only after approved backend verification and policy-acceptance workflows are available and completed.
+4. Confirm organization name, country, currency and time zone.
+5. Use the organization overview checklist to review identity, governance and finance.
+6. Review the organization profile and workspace settings guidance.
+7. Configure only implemented governance capabilities.
+8. Create synthetic members and membership assignments.
+9. Assign existing active roles only; do not grant proposed permissions.
+10. Record a synthetic contribution or income example only after finance setup is configured.
+11. Exit with an audit record and secure session revocation.
 
-Account registration UI remains explicitly unavailable until the complete verification workflow is connected.
+The registration UI now submits to the existing account-registration endpoint and reports its pending status. It does not claim that an email was sent, mark any policy accepted, create a session, or enter a workspace. Self-service pilot onboarding remains blocked until verification and policy-acceptance workflows are implemented.
 
 ### 3.2 Guidance rules
 
@@ -314,7 +315,210 @@ The following decisions remain owner or domain-appropriate approval items:
 - Member self-service financial visibility
 - Audit/export scope and data retention
 
-## 12. Documentation updates
+## 12. Synthetic fixture architecture (Block 26)
+
+The pilot fixture seeder lives at `backend/app/services/pilot_seed.py`.
+
+### 12.1 Design
+
+| Property | Detail |
+|---|---|
+| Deterministic | Every record ID is a UUID5 derived from a fixed namespace and stable seed strings. Running the seeder twice against the same database produces identical rows. |
+| Idempotent | Every `INSERT` uses `ON CONFLICT DO NOTHING`. A `pilot_seed_markers` table records which pilot organizations have been seeded. The seeder skips already-seeded organizations without error. |
+| Environment-gated | Refused unless `OPENKUNDI_PILOT_SEED_ENABLED=1` and `APP_ENVIRONMENT` is `development` or `test`. Attempting to run against `production` or `staging` raises an immediate `RuntimeError`. |
+| Synthetic data only | All names use the `SYNTH` prefix. All emails use `@synth.openkundi.test`. Financial references use `SYNTH-*` prefixes. No real identities or financial values are used. |
+| Active permissions only | Only permissions present in `PERMISSIONS_BY_KEY` at the time of seeding are written to the database. No proposed governance or finance permissions are seeded. |
+| Balanced journals | Every posted journal entry carries exactly one debit line and one credit line of equal amount (`500.00 KES`). The `JournalLine` one-sided constraint is respected. |
+| No-self-approval | The finance officer is the payment request requester. The organization administrator is the approval assignee. These are always different users. |
+
+### 12.2 Pilot organizations seeded
+
+| Pilot ID | Organization name | Members | Scenario |
+|---|---|---|---|
+| `PILOT-NORTH-SYNTH-01` | SYNTH Northern Welfare Association | 8 | Small CBO — contributions, one payment request, one meeting, quorum rule |
+| `PILOT-COAST-SYNTH-02` | SYNTH Coast Community Trust | 25 | Mid-size CBO — same scenario, more members |
+| `PILOT-URBAN-SYNTH-03` | SYNTH Urban Development Group | 60 | Larger CBO — same scenario, more members |
+
+Each organization receives:
+
+- 5 role users (admin, member, finance, governance, auditor) + member-count general member accounts
+- System RBAC roles and all active catalog permissions
+- Finance settings (cash basis), chart of 9 accounts, one open Q4 2026 period
+- 3 posted contribution records with balanced journal entries
+- 1 income record (grant, recorded), 1 expense record (draft)
+- 1 payment request (pending) with 1 request line, approval instance, approval step and approval assignment
+- Governance structure, committee body, 3 positions (Chairperson, Secretary, Treasurer)
+- Governance assignment of SYNTH-MEMBER-001 to Chairperson
+- Quorum rule (51% simple majority)
+- 1 completed meeting with 4 agenda items, 3 attendance records, 1 resolution, 1 action item
+
+### 12.3 Pilot user accounts
+
+| Account email pattern | Role | Permissions |
+|---|---|---|
+| `pilot-admin-{org}@synth.openkundi.test` | Organization Administrator | All active catalog permissions |
+| `pilot-member-{org}@synth.openkundi.test` | General Staff or Volunteer | None granted directly |
+| `pilot-finance-{org}@synth.openkundi.test` | Finance Officer | None granted (proposed permissions inactive) |
+| `pilot-governance-{org}@synth.openkundi.test` | General Staff or Volunteer | None granted directly |
+| `pilot-auditor-{org}@synth.openkundi.test` | General Staff or Volunteer | None granted directly |
+| `synth-member-NNN-{org}@synth.openkundi.test` | — | None |
+
+All pilot accounts share the password `Synth-Pilot-2026!` (argon2id-hashed). This password is for test environments only and must never appear in production.
+
+### 12.4 Seeding commands
+
+Ensure the backend virtual environment is activated and `APP_ENVIRONMENT` is `development` or `test`.
+
+**Seed all three pilot organizations:**
+
+```bash
+OPENKUNDI_PILOT_SEED_ENABLED=1 \
+APP_ENVIRONMENT=development \
+uv run python -m app.services.pilot_seed
+```
+
+Or using the Python import form:
+
+```bash
+OPENKUNDI_PILOT_SEED_ENABLED=1 \
+APP_ENVIRONMENT=development \
+uv run python -c "from app.services.pilot_seed import run_seed; run_seed()"
+```
+
+Both commands use the standard `POSTGRES_*` environment variables to connect. Set them explicitly if they differ from the defaults in `.env`:
+
+```bash
+OPENKUNDI_PILOT_SEED_ENABLED=1 \
+APP_ENVIRONMENT=development \
+POSTGRES_HOST=127.0.0.1 \
+POSTGRES_PORT=5433 \
+POSTGRES_DB=openkundi_test \
+POSTGRES_USER=openkundi_test \
+POSTGRES_PASSWORD=openkundi_test_password \
+uv run python -m app.services.pilot_seed
+```
+
+The seeder prints one line per organization and exits zero on success. If the organization is already seeded it prints a skip message. If the environment is refused it prints an error and exits non-zero.
+
+### 12.5 Verifying seeded data
+
+After seeding, connect to the test database and query the marker table:
+
+```sql
+SELECT pilot_org_id, seeded_at FROM pilot_seed_markers ORDER BY seeded_at;
+```
+
+Verify pilot organizations exist:
+
+```sql
+SELECT id, name, status FROM organizations WHERE name LIKE 'SYNTH%';
+```
+
+Verify member counts per organization:
+
+```sql
+SELECT o.name, COUNT(m.id) AS member_count
+FROM organizations o
+JOIN members m ON m.organization_id = o.id
+WHERE o.name LIKE 'SYNTH%'
+GROUP BY o.name;
+```
+
+Verify posted journal entries are balanced:
+
+```sql
+SELECT je.id, SUM(jl.debit) AS total_debit, SUM(jl.credit) AS total_credit
+FROM journal_entries je
+JOIN journal_lines jl ON jl.journal_entry_id = je.id
+WHERE je.status = 'posted'
+GROUP BY je.id
+HAVING SUM(jl.debit) <> SUM(jl.credit);
+-- Should return zero rows.
+```
+
+Verify no proposed permissions were seeded:
+
+```sql
+SELECT key FROM permissions
+WHERE key NOT IN (
+  'memberships:read','memberships:invite','memberships:update',
+  'roles:read','roles:update','roles:assign','audit:read'
+);
+-- Should return zero rows.
+```
+
+### 12.6 Resetting a disposable test environment
+
+To reset the pilot data, truncate the affected tables in reverse dependency order and delete the seed markers. Use the test database only. Never perform this operation against a production or shared environment.
+
+```sql
+-- Connect to the test database as the openkundi_test superuser.
+TRUNCATE TABLE
+  pilot_seed_markers,
+  meeting_action_items,
+  meeting_attendance,
+  meeting_participants,
+  meeting_resolutions,
+  meeting_agenda_items,
+  meetings,
+  governance_quorum_rules,
+  governance_assignments,
+  governance_positions,
+  governance_bodies,
+  governance_structures,
+  approval_assignments,
+  approval_steps,
+  approval_instances,
+  approval_policy_versions,
+  approval_policies,
+  payment_request_lines,
+  payment_requests,
+  journal_lines,
+  journal_entries,
+  income_records,
+  expense_records,
+  contribution_records,
+  finance_settings,
+  financial_periods,
+  financial_accounts,
+  organization_membership_roles,
+  organization_role_permissions,
+  permissions,
+  organization_roles,
+  members,
+  organization_memberships,
+  users,
+  organizations,
+  financial_account_classifications
+CASCADE;
+```
+
+After truncation, run the seeder again to restore the fixture state.
+
+**Do not truncate production tables. Do not use `DROP TABLE`. This reset procedure applies only to a dedicated, isolated test database.**
+
+### 12.7 Required environment variables for seeding
+
+| Variable | Required | Description |
+|---|---|---|
+| `OPENKUNDI_PILOT_SEED_ENABLED` | Yes — must be `1` | Explicit opt-in; absent or any other value refuses execution |
+| `APP_ENVIRONMENT` | Yes — must be `development` or `test` | Refuses `production`, `staging` and any unrecognized value |
+| `POSTGRES_HOST` | Yes | PostgreSQL host (default `127.0.0.1`) |
+| `POSTGRES_PORT` | Yes | PostgreSQL port (default `5432`) |
+| `POSTGRES_DB` | Yes | Database name |
+| `POSTGRES_USER` | Yes | Database user |
+| `POSTGRES_PASSWORD` | Yes | Database password |
+
+### 12.8 Security limitations
+
+- The seeder uses direct psycopg connections with the full database user. It does not go through RLS-enforced application sessions. This is intentional — the seeder must be able to write without an organization context established first.
+- The seed markers table is not covered by RLS. It is a development-only administrative table.
+- Pilot account passwords are intentionally weak and identical across all accounts. They must never appear outside a development or test environment.
+- Synthetic data must be removed before decommissioning the test environment. Do not retain pilot accounts beyond the approved pilot window.
+- The seeder does not validate that Alembic migrations are at head before inserting. Run `uv run alembic upgrade head` in the backend directory before seeding.
+- Do not expose the test database to external networks. Use loopback bindings for the pilot environment.
+
+## 13. Documentation updates
 
 This plan should be used with:
 
