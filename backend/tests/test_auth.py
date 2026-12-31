@@ -14,18 +14,14 @@ from app.db.session import get_db
 from app.main import create_app
 from app.models.identity import User
 from app.modules.auth.service import create_recovery_token, reset_password
-
-TEST_URL = (
-    "postgresql+psycopg://openkundi_test:openkundi_test_password"
-    "@127.0.0.1:5433/openkundi_test"
-)
+from tests._postgres_config import TEST_CONNECTION, TEST_DATABASE_URL
 
 
 @pytest.fixture
 def auth_client() -> TestClient:
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     app = create_app()
-    engine = create_async_engine(TEST_URL)
+    engine = create_async_engine(TEST_DATABASE_URL)
     session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async def override_db() -> AsyncGenerator[AsyncSession]:
@@ -38,13 +34,7 @@ def auth_client() -> TestClient:
 
 
 def psycopg_connection():
-    return psycopg.connect(
-        host="127.0.0.1",
-        port=5433,
-        dbname="openkundi_test",
-        user="openkundi_test",
-        password="openkundi_test_password",
-    )
+    return psycopg.connect(**TEST_CONNECTION)
 
 
 def activate_user(email: str) -> None:
@@ -276,7 +266,7 @@ def test_password_reset_token_use_and_revoke_sessions() -> None:
     password = "A-secure-test-password"
 
     async def exercise_reset() -> None:
-        engine = create_async_engine(TEST_URL)
+        engine = create_async_engine(TEST_DATABASE_URL)
         session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
         async with session_factory() as db:
             from app.modules.auth.service import register_account

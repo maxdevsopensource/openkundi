@@ -15,6 +15,10 @@ from app.models.identity import (
     UserSession,
 )
 from app.modules.auth.audit import record_auth_event
+from app.modules.auth.development_fixture import (
+    development_bootstrap_enabled,
+    is_development_fixture_user,
+)
 from app.modules.auth.security import (
     generate_secret,
     hash_password,
@@ -93,7 +97,14 @@ async def authenticate_account(
         )
         await db.commit()
         raise AuthenticationRequiredException()
-    if not user.is_active or user.status != "active":
+    if (
+        not user.is_active
+        or user.status != "active"
+        or (
+            is_development_fixture_user(user.id)
+            and not development_bootstrap_enabled()
+        )
+    ):
         await record_auth_event(
             db,
             request_id=request_id,

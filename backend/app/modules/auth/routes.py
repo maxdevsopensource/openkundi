@@ -11,6 +11,11 @@ from app.core.exceptions import AuthenticationRequiredException
 from app.db.session import get_db
 from app.models.identity import User, UserSession
 from app.modules.auth.audit import record_auth_event
+from app.modules.auth.development_fixture import (
+    DEVELOPMENT_ACCOUNT_EMAIL,
+    development_bootstrap_enabled,
+    is_development_fixture_user,
+)
 from app.modules.auth.rate_limit import enforce_auth_rate_limit
 from app.modules.auth.security import (
     generate_secret,
@@ -40,6 +45,10 @@ from app.schemas.auth import (
     PasswordRecoveryRequest,
     RefreshRequest,
     RegisterRequest,
+)
+from app.services.development_dashboard import (
+    ensure_development_workspace,
+    require_development_bootstrap_request,
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -99,6 +108,59 @@ async def register(
     }
 
 
+@router.post("/development/bootstrap")
+async def development_dashboard_bootstrap(
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    require_development_bootstrap_request(request)
+    client_host = request.client.host if request.client else "unknown"
+    await enforce_auth_rate_limit(f"development-bootstrap:{client_host}")
+
+    user, organization = await ensure_development_workspace(
+        db,
+        request_id(request),
+    )
+    configured_password = settings.dev_dashboard_bootstrap_password
+    if configured_password is None:
+        raise RuntimeError(
+            "Development dashboard bootstrap password is missing despite enabled configuration."
+        )
+    user, session, raw_session, csrf_token = await authenticate_account(
+        db,
+        request_id(request),
+        DEVELOPMENT_ACCOUNT_EMAIL,
+        configured_password.get_secret_value(),
+        ip_address=client_host,
+        user_agent=request.headers.get("User-Agent"),
+    )
+    expires_at = session.absolute_expires_at or session.expires_at
+    set_browser_cookies(response, raw_session, csrf_token, expires_at)
+    return {
+        "data": {
+            "account": {
+                "id": str(user.id),
+                "email": user.email,
+                "full_name": user.full_name,
+                "status": user.status,
+            },
+            "authenticated": True,
+            "expires_at": expires_at.isoformat(),
+            "organizations": [
+                {
+                    "id": str(organization.id),
+                    "name": organization.name,
+                    "country_code": organization.country_code,
+                    "currency_code": organization.currency_code,
+                    "timezone": organization.timezone,
+                    "status": organization.status,
+                }
+            ],
+        }
+    }
+
+
 @router.post("/login")
 async def login(
     payload: LoginRequest,
@@ -154,7 +216,14 @@ async def external_login(
         )
         await db.commit()
         raise AuthenticationRequiredException()
-    if not user.is_active or user.status != "active":
+    if (
+        not user.is_active
+        or user.status != "active"
+        or (
+            is_development_fixture_user(user.id)
+            and not development_bootstrap_enabled()
+        )
+    ):
         raise AuthenticationRequiredException()
 
     now = datetime.now(UTC)

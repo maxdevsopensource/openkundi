@@ -28,7 +28,7 @@ class Settings(BaseSettings):
 
     api_v1_prefix: str = "/api/v1"
     cors_allowed_origins: list[str] = Field(
-        default_factory=lambda: ["http://localhost:3000"],
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"],
         validation_alias="CORS_ALLOWED_ORIGINS",
     )
     trusted_hosts: list[str] = Field(
@@ -55,6 +55,14 @@ class Settings(BaseSettings):
     external_refresh_days: int = Field(default=30, validation_alias="EXTERNAL_REFRESH_DAYS")
     auth_rate_limit: int = Field(default=5, validation_alias="AUTH_RATE_LIMIT")
     auth_rate_window_seconds: int = Field(default=300, validation_alias="AUTH_RATE_WINDOW_SECONDS")
+    dev_dashboard_bootstrap_enabled: bool = Field(
+        default=False,
+        validation_alias="DEV_DASHBOARD_BOOTSTRAP_ENABLED",
+    )
+    dev_dashboard_bootstrap_password: SecretStr | None = Field(
+        default=None,
+        validation_alias="DEV_DASHBOARD_BOOTSTRAP_PASSWORD",
+    )
 
     postgres_db: str = Field(validation_alias="POSTGRES_DB")
     postgres_user: str = Field(validation_alias="POSTGRES_USER")
@@ -83,6 +91,20 @@ class Settings(BaseSettings):
                 raise ValueError("SESSION_COOKIE_SECURE must be true in production")
             if self.session_cookie_samesite == "none" and not self.session_cookie_secure:
                 raise ValueError("Secure session cookies are required for SameSite=None")
+        if self.dev_dashboard_bootstrap_enabled:
+            if self.app_environment != "development":
+                raise ValueError(
+                    "DEV_DASHBOARD_BOOTSTRAP_ENABLED is allowed only in development"
+                )
+            password = self.dev_dashboard_bootstrap_password
+            if (
+                password is None
+                or len(password.get_secret_value()) < self.password_min_length
+            ):
+                raise ValueError(
+                    "DEV_DASHBOARD_BOOTSTRAP_PASSWORD must meet PASSWORD_MIN_LENGTH "
+                    "when dashboard bootstrap is enabled"
+                )
         return self
 
     @property

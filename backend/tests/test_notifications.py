@@ -9,11 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.config import settings
 from app.db.session import get_db
 from app.main import create_app
-
-TEST_URL = (
-    "postgresql+psycopg://openkundi_test:openkundi_test_password"
-    "@127.0.0.1:5433/openkundi_test"
-)
+from tests._postgres_config import TEST_CONNECTION, TEST_DATABASE_URL
 
 
 def register_and_login(client: TestClient, suffix: str) -> tuple[str, str]:
@@ -24,13 +20,7 @@ def register_and_login(client: TestClient, suffix: str) -> tuple[str, str]:
         json={"email": email, "password": password, "full_name": "Notification Test"},
     )
     assert registered.status_code == 201
-    with psycopg.connect(
-        host="127.0.0.1",
-        port=5433,
-        dbname="openkundi_test",
-        user="openkundi_test",
-        password="openkundi_test_password",
-    ) as connection, connection.cursor() as cursor:
+    with psycopg.connect(**TEST_CONNECTION) as connection, connection.cursor() as cursor:
         cursor.execute(
             "UPDATE users SET status='active' WHERE normalized_email=%s",
             (email.casefold(),),
@@ -46,7 +36,7 @@ def register_and_login(client: TestClient, suffix: str) -> tuple[str, str]:
 )
 def test_notification_listing_is_account_scoped_and_paginated() -> None:
     app = create_app()
-    engine = create_async_engine(TEST_URL)
+    engine = create_async_engine(TEST_DATABASE_URL)
     session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async def override_db():
@@ -60,13 +50,7 @@ def test_notification_listing_is_account_scoped_and_paginated() -> None:
             second_user_id, _ = register_and_login(second_client, "second")
             first_notification_id = uuid4()
             second_notification_id = uuid4()
-            with psycopg.connect(
-                host="127.0.0.1",
-                port=5433,
-                dbname="openkundi_test",
-                user="openkundi_test",
-                password="openkundi_test_password",
-            ) as connection, connection.cursor() as cursor:
+            with psycopg.connect(**TEST_CONNECTION) as connection, connection.cursor() as cursor:
                 cursor.execute(
                     """
                     INSERT INTO notifications

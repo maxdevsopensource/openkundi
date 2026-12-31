@@ -15,6 +15,7 @@ type NavigationItem = {
 const platformItems: NavigationItem[] = [
   { href: "/app", label: "Dashboard", icon: "grid" },
   { href: "/organizations", label: "Organizations", icon: "building" },
+  { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
 const workspaceItems: NavigationItem[] = [
@@ -22,7 +23,6 @@ const workspaceItems: NavigationItem[] = [
   { href: "/organization/governance", label: "Governance", icon: "governance" },
   { href: "/organization/finance", label: "Finance", icon: "finance" },
   { href: "/organization/profile", label: "Organization profile", icon: "document" },
-  { href: "/organization/settings", label: "Workspace settings", icon: "settings" },
 ];
 
 type SidebarProps = {
@@ -36,9 +36,10 @@ export function Sidebar({ mobileOpen, onNavigate, onKeyDown }: SidebarProps) {
 
   function renderItems(items: NavigationItem[]) {
     return items.map((item) => {
-      const isActive =
-        item.href === "/"
-          ? pathname === "/"
+      const isActive = item.href === "/"
+        ? pathname === "/"
+        : item.href === "/settings"
+          ? pathname === "/settings" || pathname.startsWith("/settings/")
           : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
       return (

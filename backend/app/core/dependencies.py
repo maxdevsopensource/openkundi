@@ -11,6 +11,10 @@ from app.db.session import get_db, set_actor_context, set_organization_context
 from app.models.identity import User, UserSession
 from app.models.organizations import OrganizationMembership
 from app.modules.auth.csrf import validate_csrf
+from app.modules.auth.development_fixture import (
+    development_bootstrap_enabled,
+    is_development_fixture_user,
+)
 from app.modules.auth.security import hash_sha256
 
 
@@ -73,7 +77,15 @@ async def get_optional_account(
     if expires_at <= now or (absolute_expires_at is not None and absolute_expires_at <= now):
         return None
     user = await db.scalar(select(User).where(User.id == session.user_id))
-    if user is None or not user.is_active or user.status == "disabled":
+    if (
+        user is None
+        or not user.is_active
+        or user.status == "disabled"
+        or (
+            is_development_fixture_user(user.id)
+            and not development_bootstrap_enabled()
+        )
+    ):
         return None
     request.state.session = session
     request.state.user = user
@@ -102,7 +114,15 @@ async def get_bearer_account(db: AsyncSession, token: str) -> User:
     if not user_id:
         raise AuthenticationRequiredException()
     user = await db.scalar(select(User).where(User.id == user_id))
-    if user is None or not user.is_active or user.status == "disabled":
+    if (
+        user is None
+        or not user.is_active
+        or user.status == "disabled"
+        or (
+            is_development_fixture_user(user.id)
+            and not development_bootstrap_enabled()
+        )
+    ):
         raise AuthenticationRequiredException()
     return user
 

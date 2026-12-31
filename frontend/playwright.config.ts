@@ -6,7 +6,7 @@ export default defineConfig({
   retries: 0,
   reporter: "line",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: "http://127.0.0.1:3101",
     trace: "retain-on-failure",
   },
   projects: [
@@ -32,9 +32,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "pnpm start",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: true,
+    command: "pnpm exec next start --hostname 127.0.0.1 --port 3101",
+    url: "http://127.0.0.1:3101",
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

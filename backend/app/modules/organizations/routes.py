@@ -10,8 +10,6 @@ from app.core.dependencies import get_current_account, get_current_session
 from app.core.exceptions import AuthenticationRequiredException, ConflictException
 from app.core.organization_dependencies import get_organization_context
 from app.db.session import get_db, set_actor_context, set_organization_context
-from app.models.audit import AuditEvent
-from app.models.authorization import OrganizationMembershipRole
 from app.models.identity import User, UserSession
 from app.models.organizations import (
     Organization,
@@ -19,7 +17,10 @@ from app.models.organizations import (
     OrganizationMembership,
     OrganizationMembershipHistory,
 )
-from app.modules.authorization.service import initialize_organization_authorization
+from app.modules.organizations.service import (
+    create_organization,
+    record_organization_audit,
+)
 from app.schemas.organizations import (
     InvitationCreateRequest,
     MembershipUpdateRequest,
@@ -33,29 +34,6 @@ def get_request_id(request: Request) -> str:
     return getattr(request.state, "request_id", "unknown")
 
 
-async def record_organization_audit(
-    db: AsyncSession,
-    organization_id: UUID | None,
-    actor_user_id: UUID,
-    request_id: str,
-    action: str,
-    outcome: str,
-    metadata: dict | None = None,
-) -> None:
-    db.add(
-        AuditEvent(
-            organization_id=organization_id,
-            actor_user_id=actor_user_id,
-            action=action,
-            resource_type="organization",
-            resource_id=organization_id,
-            outcome=outcome,
-            request_id=request_id,
-            metadata=metadata,
-        )
-    )
-
-
 @router.post(
     "/organizations",
     status_code=201,
@@ -67,70 +45,12 @@ async def register_organization(
     account: User = Depends(get_current_account),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    normalized_name = payload.name.strip()
-    existing = await db.scalar(
-        select(Organization).where(
-            Organization.country_code == payload.country_code,
-            Organization.currency_code == payload.currency_code,
-            Organization.name.ilike(normalized_name),
-        )
-    )
-    if existing is not None:
-        raise ConflictException("An organization with this name already exists in the same country.")
-
-    await set_actor_context(db, account.id)
-
-    organization = Organization(
-        name=normalized_name,
-        country_code=payload.country_code,
-        currency_code=payload.currency_code,
-        timezone=payload.timezone,
-        status="active",
-    )
-    db.add(organization)
-    await db.flush()
-
-    await set_organization_context(db, organization.id)
-
-    membership = OrganizationMembership(
-        organization_id=organization.id,
-        user_id=account.id,
-        status="active",
-        joined_at=datetime.now(UTC),
-    )
-    db.add(membership)
-    await db.flush()
-
-    role = await initialize_organization_authorization(db, organization.id)
-
-    db.add(
-        OrganizationMembershipRole(
-            organization_id=organization.id,
-            membership_id=membership.id,
-            role_id=role.id,
-            status="active",
-        )
-    )
-    db.add(
-        OrganizationMembershipHistory(
-            organization_id=organization.id,
-            membership_id=membership.id,
-            previous_status=None,
-            new_status="active",
-            changed_by=account.id,
-        )
-    )
-    await record_organization_audit(
+    organization, membership = await create_organization(
         db,
-        organization.id,
-        account.id,
+        account,
         get_request_id(request),
-        "organization.register",
-        "success",
-        {"initial_administrator": True},
+        payload,
     )
-    await db.commit()
-    await db.refresh(organization)
 
     return {
         "data": {

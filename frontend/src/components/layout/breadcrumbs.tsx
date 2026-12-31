@@ -11,7 +11,9 @@ const labels: Record<string, string> = {
   governance: "Governance",
   finance: "Finance",
   profile: "Organization profile",
-  settings: "Workspace settings",
+  settings: "Settings",
+  account: "My account",
+  application: "Application settings",
 };
 
 export function Breadcrumbs() {
@@ -28,7 +30,9 @@ export function Breadcrumbs() {
 
   const items = segments.map((segment, index) => ({
     href: `/${segments.slice(0, index + 1).join("/")}`,
-    label: labels[segment] ?? segment,
+    label: segments[0] === "settings" && segment === "organization"
+      ? "Organization settings"
+      : labels[segment] ?? segment,
   }));
 
   return (

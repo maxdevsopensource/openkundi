@@ -17,6 +17,7 @@ type Account = {
   id: string;
   email: string;
   full_name: string;
+  status: string;
 };
 
 type WorkspaceContextValue = {

@@ -8,15 +8,7 @@ import pytest
 from sqlalchemy import Numeric
 
 from app.models import Base
-
-TEST_ENV = {
-    "POSTGRES_DB": "openkundi_test",
-    "POSTGRES_USER": "openkundi_test",
-    "POSTGRES_PASSWORD": "openkundi_test_password",
-    "POSTGRES_HOST": "127.0.0.1",
-    "POSTGRES_PORT": "5433",
-    "REDIS_PASSWORD": "test-only",
-}
+from tests._postgres_config import TEST_CONNECTION, TEST_ENV
 
 
 def test_database_metadata_registers_approved_domains() -> None:
@@ -103,19 +95,13 @@ def test_postgresql_rls_rejects_cross_tenant_insert() -> None:
     org_one = "30000000-0000-0000-0000-000000000001"
     org_two = "40000000-0000-0000-0000-000000000002"
 
-    with psycopg.connect(
-        host=TEST_ENV["POSTGRES_HOST"],
-        port=int(TEST_ENV["POSTGRES_PORT"]),
-        dbname=TEST_ENV["POSTGRES_DB"],
-        user=TEST_ENV["POSTGRES_USER"],
-        password=TEST_ENV["POSTGRES_PASSWORD"],
-    ) as connection, connection.cursor() as cursor:
+    with psycopg.connect(**TEST_CONNECTION) as connection, connection.cursor() as cursor:
             cursor.execute(
                 """
                 INSERT INTO organizations (id,name,country_code,currency_code,timezone,status)
                 VALUES
-                (%s,'Org One','KE','KES','Africa/Nairobi','active'),
-                (%s,'Org Two','KE','KES','Africa/Nairobi','active')
+                (%s,'SYNTH Org One','KE','KES','Africa/Nairobi','active'),
+                (%s,'SYNTH Org Two','KE','KES','Africa/Nairobi','active')
                 ON CONFLICT (id) DO NOTHING
                 """,
                 (org_one, org_two),
@@ -138,17 +124,11 @@ def test_postgresql_rls_rejects_cross_tenant_insert() -> None:
 def test_postgresql_journal_lines_are_immutable_when_posted() -> None:
     org_id = "50000000-0000-0000-0000-000000000005"
 
-    with psycopg.connect(
-        host=TEST_ENV["POSTGRES_HOST"],
-        port=int(TEST_ENV["POSTGRES_PORT"]),
-        dbname=TEST_ENV["POSTGRES_DB"],
-        user=TEST_ENV["POSTGRES_USER"],
-        password=TEST_ENV["POSTGRES_PASSWORD"],
-    ) as connection, connection.cursor() as cursor:
+    with psycopg.connect(**TEST_CONNECTION) as connection, connection.cursor() as cursor:
             cursor.execute(
                 """
                 INSERT INTO organizations (id,name,country_code,currency_code,timezone,status)
-                VALUES (%s,'Financial Org','KE','KES','Africa/Nairobi','active')
+                VALUES (%s,'SYNTH Financial Org','KE','KES','Africa/Nairobi','active')
                 ON CONFLICT (id) DO NOTHING
                 """,
                 (org_id,),
@@ -207,13 +187,7 @@ def test_postgresql_journal_lines_are_immutable_when_posted() -> None:
     reason="Set OPENKUNDI_RUN_POSTGRES_TESTS=1 to run PostgreSQL-specific tests",
 )
 def test_finance_extension_tables_keep_forced_tenant_rls() -> None:
-    with psycopg.connect(
-        host=TEST_ENV["POSTGRES_HOST"],
-        port=int(TEST_ENV["POSTGRES_PORT"]),
-        dbname=TEST_ENV["POSTGRES_DB"],
-        user=TEST_ENV["POSTGRES_USER"],
-        password=TEST_ENV["POSTGRES_PASSWORD"],
-    ) as connection, connection.cursor() as cursor:
+    with psycopg.connect(**TEST_CONNECTION) as connection, connection.cursor() as cursor:
         cursor.execute(
             """
             SELECT relrowsecurity, relforcerowsecurity

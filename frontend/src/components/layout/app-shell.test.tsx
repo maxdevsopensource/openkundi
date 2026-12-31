@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({
 describe("application shell", () => {
   beforeEach(() => {
     document.documentElement.dataset.theme = "light";
+    window.localStorage.removeItem("openkundi.theme");
   });
 
   it("exposes platform and organization navigation separately", () => {
@@ -31,7 +32,8 @@ describe("application shell", () => {
     expect(screen.getByText("Platform")).toBeInTheDocument();
     expect(screen.getAllByText("Workspace")).toHaveLength(2);
     expect(screen.getByRole("link", { name: /Organizations/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Workspace settings/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Settings/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Workspace settings/ })).not.toBeInTheDocument();
     expect(
       screen.getByLabelText("Open account menu").closest("details")?.querySelectorAll(".avatar svg"),
     ).toHaveLength(2);
@@ -56,6 +58,7 @@ describe("application shell", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+    expect(window.localStorage.getItem("openkundi.theme")).toBe("dark");
     fireEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
     expect(document.documentElement).toHaveAttribute("data-theme", "light");
   });

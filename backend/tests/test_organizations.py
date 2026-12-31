@@ -11,18 +11,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.config import settings
 from app.db.session import get_db
 from app.main import create_app
-
-TEST_URL = (
-    "postgresql+psycopg://openkundi_test:openkundi_test_password"
-    "@127.0.0.1:5433/openkundi_test"
-)
+from tests._postgres_config import TEST_CONNECTION, TEST_DATABASE_URL
 
 
 @pytest.fixture
 def organization_client() -> TestClient:
     logging.getLogger("httpx2").setLevel(logging.WARNING)
     app = create_app()
-    engine = create_async_engine(TEST_URL)
+    engine = create_async_engine(TEST_DATABASE_URL)
     session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async def override_db() -> AsyncGenerator[AsyncSession]:
@@ -35,13 +31,7 @@ def organization_client() -> TestClient:
 
 
 def psycopg_connection():
-    return psycopg.connect(
-        host="127.0.0.1",
-        port=5433,
-        dbname="openkundi_test",
-        user="openkundi_test",
-        password="openkundi_test_password",
-    )
+    return psycopg.connect(**TEST_CONNECTION)
 
 
 def activate_user(email: str) -> None:
@@ -78,7 +68,7 @@ def test_organization_registration_requires_auth_and_creates_admin_membership(
     organization_client: TestClient,
 ) -> None:
     payload = {
-        "name": f"Test CBO {uuid4().hex}",
+        "name": f"SYNTH Test CBO {uuid4().hex}",
         "country_code": "KE",
         "currency_code": "KES",
         "timezone": "Africa/Nairobi",
@@ -116,13 +106,13 @@ def test_workspace_listing_selection_and_unauthorized_switch(
 ) -> None:
     _, _, csrf, _ = register_and_login(organization_client, "workspace")
     first_payload = {
-        "name": f"Workspace One {uuid4().hex}",
+        "name": f"SYNTH Workspace One {uuid4().hex}",
         "country_code": "KE",
         "currency_code": "KES",
         "timezone": "Africa/Nairobi",
     }
     second_payload = {
-        "name": f"Workspace Two {uuid4().hex}",
+        "name": f"SYNTH Workspace Two {uuid4().hex}",
         "country_code": "KE",
         "currency_code": "KES",
         "timezone": "Africa/Nairobi",
@@ -176,7 +166,7 @@ def test_non_member_cannot_access_organization(
 ) -> None:
     _, _, csrf, _ = register_and_login(organization_client, "owner")
     payload = {
-        "name": f"Private CBO {uuid4().hex}",
+        "name": f"SYNTH Private CBO {uuid4().hex}",
         "country_code": "KE",
         "currency_code": "KES",
         "timezone": "Africa/Nairobi",
@@ -206,7 +196,7 @@ def test_suspended_membership_cannot_select_workspace(
 ) -> None:
     email, _, csrf, _ = register_and_login(organization_client, "suspended")
     payload = {
-        "name": f"Suspended CBO {uuid4().hex}",
+        "name": f"SYNTH Suspended CBO {uuid4().hex}",
         "country_code": "KE",
         "currency_code": "KES",
         "timezone": "Africa/Nairobi",
@@ -259,8 +249,8 @@ def test_postgresql_rls_rejects_cross_tenant_membership_visibility() -> None:
                 """
                 INSERT INTO organizations (id,name,country_code,currency_code,timezone,status)
                 VALUES
-                (%s,'RLS Org A','KE','KES','Africa/Nairobi','active'),
-                (%s,'RLS Org B','KE','KES','Africa/Nairobi','active')
+                (%s,'SYNTH RLS Org A','KE','KES','Africa/Nairobi','active'),
+                (%s,'SYNTH RLS Org B','KE','KES','Africa/Nairobi','active')
                 ON CONFLICT (id) DO NOTHING
                 """,
                 (org_a, org_b),

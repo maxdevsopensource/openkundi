@@ -11,17 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.config import settings
 from app.db.session import get_db
 from app.main import create_app
-
-TEST_URL = (
-    "postgresql+psycopg://openkundi_test:openkundi_test_password"
-    "@127.0.0.1:5433/openkundi_test"
-)
+from tests._postgres_config import TEST_CONNECTION, TEST_DATABASE_URL
 
 
 @pytest.fixture
 def governance_client() -> TestClient:
     app = create_app()
-    engine = create_async_engine(TEST_URL)
+    engine = create_async_engine(TEST_DATABASE_URL)
     session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async def override_db() -> AsyncGenerator[AsyncSession]:
@@ -35,13 +31,7 @@ def governance_client() -> TestClient:
 
 
 def psycopg_connection() -> psycopg.Connection:
-    return psycopg.connect(
-        host="127.0.0.1",
-        port=5433,
-        dbname="openkundi_test",
-        user="openkundi_test",
-        password="openkundi_test_password",
-    )
+    return psycopg.connect(**TEST_CONNECTION)
 
 
 def register_login(client: TestClient, prefix: str) -> str:
@@ -64,7 +54,7 @@ def create_organization(client: TestClient, csrf: str) -> str:
         "/api/v1/organizations",
         headers={settings.csrf_header_name: csrf},
         json={
-            "name": f"Governance CBO {uuid4().hex}",
+            "name": f"SYNTH Governance CBO {uuid4().hex}",
             "country_code": "KE",
             "currency_code": "KES",
             "timezone": "Africa/Nairobi",

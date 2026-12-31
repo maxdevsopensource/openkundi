@@ -13,17 +13,13 @@ from app.core.config import settings
 from app.core.exceptions import AuthenticationRequiredException
 from app.db.session import get_db, set_actor_context, set_organization_context
 from app.main import create_app
-
-TEST_URL = (
-    "postgresql+psycopg://openkundi_test:openkundi_test_password"
-    "@127.0.0.1:5433/openkundi_test"
-)
+from tests._postgres_config import TEST_CONNECTION, TEST_DATABASE_URL
 
 
 @pytest.fixture
 def authorization_client() -> TestClient:
     app = create_app()
-    engine = create_async_engine(TEST_URL)
+    engine = create_async_engine(TEST_DATABASE_URL)
     session_factory = async_sessionmaker(
         engine, class_=AsyncSession, expire_on_commit=False
     )
@@ -39,13 +35,7 @@ def authorization_client() -> TestClient:
 
 
 def psycopg_connection() -> psycopg.Connection:
-    return psycopg.connect(
-        host="127.0.0.1",
-        port=5433,
-        dbname="openkundi_test",
-        user="openkundi_test",
-        password="openkundi_test_password",
-    )
+    return psycopg.connect(**TEST_CONNECTION)
 
 
 def register_and_login(
@@ -79,7 +69,7 @@ def create_organization(client: TestClient, csrf_token: str) -> dict:
         "/api/v1/organizations",
         headers={settings.csrf_header_name: csrf_token},
         json={
-            "name": f"Authorization CBO {uuid4().hex}",
+            "name": f"SYNTH Authorization CBO {uuid4().hex}",
             "country_code": "KE",
             "currency_code": "KES",
             "timezone": "Africa/Nairobi",
@@ -125,7 +115,7 @@ def get_effective_permissions_sync(
     user_id: str,
 ) -> set[str]:
     async def run() -> set[str]:
-        engine = create_async_engine(TEST_URL)
+        engine = create_async_engine(TEST_DATABASE_URL)
         factory = async_sessionmaker(
             engine, class_=AsyncSession, expire_on_commit=False
         )
